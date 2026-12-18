@@ -138,6 +138,10 @@ namespace Microsoft.Dynamics.Commerce.CustomerMigrationUtility.Core
             }
             else
             {
+                // Local (email + password) accounts. Azure AD B2C issued the email claim from the email sign-in identity, so this
+                // branch never set an email property. Microsoft Entra External ID issues the 'email' claim only from 'mail', and
+                // Commerce auto-link matches the customer by that claim. The federated branch above keeps its Azure AD B2C behavior.
+                accountRequestObject.mail = this.EMail;
                 accountRequestObject.identities = new[] { new { signInType = "emailAddress", issuer = b2cTenant, issuerAssignedId = this.EMail }, new { signInType = "AXCustomerAccountNumber", issuer = b2cTenant, issuerAssignedId = this.CustomerAccountNumber } };
             }
 

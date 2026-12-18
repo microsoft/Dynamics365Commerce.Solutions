@@ -8,6 +8,7 @@
     using System.Net.Http;
     using System.Net.Http.Headers;
     using System.Security;
+    using System.Security.Cryptography;
     using System.Text;
     using System.Threading.Tasks;
 
@@ -30,6 +31,9 @@
 
         /// <summary>The B2C shared custom domain.</summary>
         private const string B2CSharedDomain = "{0}.b2clogin.com";
+
+        /// <summary>Kill switch: set UseLegacyPasswordGeneration to true in the config to go back to the previous password format.</summary>
+        private static readonly bool UseLegacyPasswordGeneration = Convert.ToBoolean(ConfigurationManager.AppSettings["UseLegacyPasswordGeneration"]);
 
         /// <summary>The authentication result.</summary>
         private static AuthenticationResult authenticationResult = null;
@@ -414,16 +418,83 @@
         /// <returns>The <see cref="ActionResult"/>.</returns>
         public string CreatePassword(int length)
         {
+            if (!UseLegacyPasswordGeneration)
+            {
+                return CreatePasswordV2(length);
+            }
+
+            // Legacy format (same characters, no guaranteed character classes), but with a cryptographic RNG:
+            // new Random() is seeded from the clock, so it gave many users the same password.
             const string valid = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890_";
             StringBuilder res = new StringBuilder();
-            Random rnd = new Random();
-            while (length > 0)
+            using (var rng = RandomNumberGenerator.Create())
             {
-                res.Append(valid[rnd.Next(valid.Length)]);
-                length--;
+                while (length > 0)
+                {
+                    res.Append(valid[NextInt(rng, valid.Length)]);
+                    length--;
+                }
             }
 
             return res.ToString();
+        }
+
+        /// <summary>Generates a password with a cryptographic RNG that always meets the Entra complexity rule.</summary>
+        /// <param name="length">The password length.</param>
+        /// <returns>The password.</returns>
+        /// <remarks>
+        /// Entra requires 3 of 4 character classes, so one character is taken from each class, the rest from all classes,
+        /// and the result is shuffled. No password is ever rejected and regenerated.
+        /// </remarks>
+        private static string CreatePasswordV2(int length)
+        {
+            string[] classes = { "abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "0123456789", "!@#$%^&*-_+=?" };
+            string all = string.Concat(classes);
+            // At least one position per class, even if a shorter length is requested.
+            var chars = new char[Math.Max(length, classes.Length)];
+
+            using (var rng = RandomNumberGenerator.Create())
+            {
+                // The first 4 positions take one character from each class (lowercase, uppercase, digit, symbol),
+                // so every password has all 4 classes. The remaining positions take any character from all classes.
+                for (int i = 0; i < chars.Length; i++)
+                {
+                    string set = i < classes.Length ? classes[i] : all;
+                    chars[i] = set[NextInt(rng, set.Length)];
+                }
+
+                // Fisher-Yates shuffle, so the guaranteed characters aren't always at the start.
+                for (int i = chars.Length - 1; i > 0; i--)
+                {
+                    int j = NextInt(rng, i + 1);
+                    char swap = chars[i];
+                    chars[i] = chars[j];
+                    chars[j] = swap;
+                }
+            }
+
+            return new string(chars);
+        }
+
+        /// <summary>Returns a uniform random integer in [0, maxExclusive) from a cryptographic RNG.</summary>
+        /// <param name="rng">The random number generator.</param>
+        /// <param name="maxExclusive">The exclusive upper bound.</param>
+        /// <returns>The random integer.</returns>
+        private static int NextInt(RandomNumberGenerator rng, int maxExclusive)
+        {
+            var buffer = new byte[4];
+            uint limit = uint.MaxValue - (uint.MaxValue % (uint)maxExclusive);
+            uint value;
+
+            // Values at or above the largest multiple of maxExclusive are skipped to avoid modulo bias.
+            do
+            {
+                rng.GetBytes(buffer);
+                value = BitConverter.ToUInt32(buffer, 0);
+            }
+            while (value >= limit);
+
+            return (int)(value % (uint)maxExclusive);
         }
     }
 }
