@@ -109,3 +109,23 @@ Below is an example of the configuration file with sample-data only. Use your re
     <add key="ProviderId" value="" />
     <add key="DataAreaId" value="" />
 ```
+
+## Microsoft Entra External ID
+
+The tool can also migrate customers to a Microsoft Entra External ID tenant, so that existing customers sign in to the new site with their existing customer account and without registering again. Set **B2CTenant** to the external tenant (for example `contoso.onmicrosoft.com`), and register the Graph application in that tenant with the **User.ReadWrite.All** application permission.
+
+### Linking users to their existing customer accounts
+
+These steps apply to rows without an external issuer, which create a local account with an email and password sign-in. Rows with **EXTERNALISSUER** and **ISSUERASSIGNEDID** create a federated (social) account, which this tool sets up as it does for Azure AD B2C, with the email in **otherMails** and not in **mail**. Before you rely on automatic linking for those users, check that External ID issues their **email** claim.
+
+1. Set **CreateUserMappingInAX** to **false**. External ID gives each application its own `sub` value, so a link created from the Graph user ID doesn't match the user who signs in.
+2. In HQ, turn on **Local Identity Record and Commerce Customer automatic linking**. On the first sign-in, Commerce links the user to the existing customer whose primary email matches the token's **email** claim. Each email must belong to only one Person customer, and B2B customers must already be synced to the channel database.
+3. The tool creates each local account with an email sign-in and with **mail** set to the email. External ID sends the user's email in the token's **email** claim only when **mail** is set.
+4. Users created by an earlier version of this tool don't have **mail** set, and rerunning the tool doesn't change them. Set **mail** on each one with Microsoft Graph: `PATCH https://graph.microsoft.com/v1.0/users/{id}` with the body `{ "mail": "<email>" }`. Tokens include the **email** claim a few minutes later.
+
+### Passwords
+
+Passwords can't be exported from most legacy stores, such as Sitecore. Choose one of these:
+
+- **Reset on first sign-in:** leave the password column empty. The tool generates a unique, random password for each user, which nobody knows. In the External ID user flow, allow users to reset their password ("Forgot password?") with an email one-time passcode, and tell users to reset it on their first sign-in. To go back to the previous password format (letters, digits and `_` only, without a guaranteed symbol), set **UseLegacyPasswordGeneration** to **true**. Passwords are still random and unique.
+- **Keep the existing password:** use External ID [just-in-time password migration](https://learn.microsoft.com/entra/external-id/customers/how-to-migrate-passwords-just-in-time), which checks each user's password against the legacy store on the first sign-in. Users created that way already exist, so this tool reports them as `AlreadyExist`. Make sure their **mail** is set (step 4).
