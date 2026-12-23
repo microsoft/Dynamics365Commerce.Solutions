@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "Contoso.Efr.HardwareStation.Installer": {
+      "commandName": "Project",
+      "commandLineArgs": "install"
+    }
+  }
+}

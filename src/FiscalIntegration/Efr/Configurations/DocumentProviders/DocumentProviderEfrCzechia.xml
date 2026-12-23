@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ConfigurationProperties xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <ConfigurationProperty>
+        <Namespace>DocumentProviderGeneralInfo</Namespace>
+        <Name>Name</Name>
+        <ValueType>String</ValueType>
+        <StringValue>EfrCZE</StringValue>
+        <DecimalValue>0</DecimalValue>
+        <BooleanValue>false</BooleanValue>
+        <DateValue>0001-01-01T00:00:00</DateValue>
+        <IntegerValue>0</IntegerValue>
+        <IsEncrypted>false</IsEncrypted>
+        <IsPassword>false</IsPassword>
+        <IsReadOnly>true</IsReadOnly>
+        <IsHidden>false</IsHidden>
+        <DisplayHeight>1</DisplayHeight>
+        <SequenceNumber>1</SequenceNumber>
+        <DisplayProperty>
+            <DisplayValue>
+                <LanguageId>EN-US</LanguageId>
+                <DisplayName>@RetailFiscalIntegration:Name</DisplayName>
+                <Description>@RetailFiscalIntegration:DocumentProviderNameDescription</Description>
+            </DisplayValue>
+        </DisplayProperty>
+    </ConfigurationProperty>
+    <ConfigurationProperty>
+        <Namespace>FiscalServiceDataMappingInfo</Namespace>
+        <Name>TenderTypePaymentGroupMapping</Name>
+        <ValueType>String</ValueType>
+        <StringValue></StringValue>
+        <DecimalValue>0</DecimalValue>
+        <BooleanValue>false</BooleanValue>
+        <DateValue>0001-01-01T00:00:00</DateValue>
+        <IntegerValue>0</IntegerValue>
+        <IsEncrypted>false</IsEncrypted>
+        <IsPassword>false</IsPassword>
+        <IsReadOnly>false</IsReadOnly>
+        <IsHidden>false</IsHidden>
+        <DisplayHeight>1</DisplayHeight>
+        <SequenceNumber>2</SequenceNumber>
+        <DisplayProperty>
+            <DisplayValue>
+                <LanguageId>EN-US</LanguageId>
+                <DisplayName>Tender type to EFR payment group mapping</DisplayName>
+                <Description>Optional mapping from Commerce tender type ID to efsta payment group (PayG), for example "1: cash; 3: creditcard". Allowed groups: cash, foreign, creditcard, debitcard, mobile, atm, check, open, creditnote, loyalty, title, refund. Tender types that are not listed use the group derived from the tender operation (cash, creditcard, check, foreign, loyalty, title), otherwise cash. Gift card and customer account tenders are sent as voucher positions, not payments.</Description>
+            </DisplayValue>
+        </DisplayProperty>
+    </ConfigurationProperty>
+</ConfigurationProperties>

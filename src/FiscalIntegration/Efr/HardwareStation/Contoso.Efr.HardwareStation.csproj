@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\CustomizationPackage.props" />
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>Contoso.Efr.HardwareStation</AssemblyName>
+    <RootNamespace>Contoso.Efr.HardwareStation</RootNamespace>
+    <DefaultLanguage>en-US</DefaultLanguage>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- The SAMPLE CODE NOTICE header uses /** and is not a documentation comment. -->
+    <NoWarn>$(NoWarn);CS1587</NoWarn>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Dynamics.Commerce.Sdk.HardwareAndPeripherals" Version="$(CommerceSdkPackagesVersion)" />
+    <!-- Compile against the Newtonsoft.Json the Hardware Station hosts load (the shared IIS Hardware Station ships 13.0.3, while the
+         SDK would bring 13.0.4), so no API newer than the host's version can be used. The assembly version is 13.0.0.0 for all of them. -->
+    <PackageReference Include="Newtonsoft.Json" Version="$(NewtonsoftJsonVersion)" NoWarn="NU1605" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DataModel\Contoso.Efr.DataModel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Contoso.Efr.HardwareStation.UnitTests" />
+  </ItemGroup>
+</Project>
